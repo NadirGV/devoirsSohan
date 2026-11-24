@@ -2,9 +2,11 @@ name: Devoirs Pronote
 
 on:
   schedule:
-    - cron: "0 12 * * *"    # 16 h à Dubaï
-    - cron: "30 14 * * *"   # 18 h 30 à Dubaï
-    - cron: "5 4 * * *"     # 8 h 05 à Dubaï (retire ce qui était prévu pour le jour même)
+    # GitHub lance souvent ses horaires en retard (parfois de plusieurs heures) ou les saute :
+    # on prévoit donc plusieurs passages ; chacun republie la page à jour.
+    - cron: "17 12-17 * * *"   # toutes les heures de 16 h 17 à 21 h 17 à Dubaï
+    - cron: "11 4 * * *"       # 8 h 11 à Dubaï (retire ce qui était prévu pour le jour même)
+    - cron: "41 4 * * *"       # 8 h 41 à Dubaï (rattrapage)
   workflow_dispatch: {}
 
 permissions:
@@ -48,4 +50,11 @@ jobs:
         with:
           path: site
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Nouvelle tentative de publication (erreur passagère de GitHub)
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 90
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
