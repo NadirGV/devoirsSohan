@@ -161,12 +161,30 @@ def capturer(page, png):
     img.save(png, optimize=True)
 
 
+def lecons_tuteur(agenda, maintenant, dossier):
+    """Publie tuteur/shams.json (même format que sohan.json) à partir de l'agenda Classroom."""
+    os.makedirs(dossier, exist_ok=True)
+    today = maintenant.date().isoformat()
+    devoirs = [{"date": i["date"], "matiere": i["matiere"], "fait": False, "pj": [],
+                "texte": " — ".join(filter(None, [i.get("type"), i.get("quand"), i.get("texte")]))}
+               for i in agenda.get("items", []) if i.get("date", "") >= today]
+    cahier = [{"date": t.get("date", ""), "matiere": t["matiere"], "titre": t.get("titre", ""), "texte": "",
+               "categorie": "Thème Classroom", "pj": []} for t in agenda.get("themes", [])]
+    with open(os.path.join(dossier, "shams.json"), "w", encoding="utf-8") as f:
+        json.dump({"maj": agenda.get("maj", ""), "eleve": "Shams", "devoirs": devoirs, "ds": [], "cahier": cahier},
+                  f, ensure_ascii=False)
+
+
 def main():
     slug = os.environ.get("PAGE_SLUG", "demo").strip().strip("/")
     dossier = f"site/{slug}/shams"
     os.makedirs(dossier, exist_ok=True)
     agenda = json.load(open(os.environ["AGENDA_FICHIER"], encoding="utf-8")) if os.environ.get("AGENDA_FICHIER") else charger_agenda()
     maintenant = dt.datetime.fromisoformat(os.environ["MAINTENANT"]).astimezone(TZ) if os.environ.get("MAINTENANT") else dt.datetime.now(TZ)
+    try:
+        lecons_tuteur(agenda, maintenant, f"site/{slug}/tuteur")
+    except Exception as err:  # ne doit pas bloquer l'écran de veille
+        print("Shams : leçons du tuteur non générées :", err)
     page = os.path.join(dossier, "ecran-veille.html")
     with open(page, "w", encoding="utf-8") as f:
         f.write(html_ecran(agenda, maintenant))

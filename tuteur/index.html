@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prof particulier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un prof patient et chaleureux, pour un collégien
+   IDEA: un cahier d'écolier à grands carreaux, avec sa marge rouge
+   PICTURE: la conversation elle-même, écrite dans le cahier, et un gros bouton micro
+   COLOUR: papier crème, encre bleue, marge rouge ; la nuit, cahier bleu nuit
+   TYPE: Fraunces pour les titres, Atkinson Hyperlegible pour lire facilement */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf5,#12172a);--ink:light-dark(#1b2a55,#e6e9f5);--soft:light-dark(#5b6688,#9aa3c4);
+--line:light-dark(#d9e2f3,#222b47);--marge:light-dark(#d6455d,#ff7a8f);--card:light-dark(#ffffff,#1a2140);--bleu:light-dark(#2348c9,#8fa7ff);--es:light-dark(#b0461f,#ffb38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px;background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line) inset}
+button:focus-visible,input:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+.prim{background:var(--bleu);color:light-dark(#fff,#0d1330);box-shadow:none;font-weight:700}
+.vue{display:none;max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+.vue.on{display:block}
+.haut{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:18px}
+.lien{background:none;box-shadow:none;color:var(--soft);padding:8px 4px;text-decoration:underline}
+.petit{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.cahier{background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 32px;border-left:3px solid var(--marge);padding:26px 18px 22px 22px;border-radius:4px}
+.enfants{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:24px}
+.enfants button{min-height:120px;font-size:28px;font-family:Fraunces,Georgia,serif;font-weight:600;text-align:left;padding:20px 24px}
+.enfants span{display:block;font:15px 'Atkinson Hyperlegible',sans-serif;color:var(--soft);margin-top:4px}
+</style>
+<section class="vue on" id="v-accueil">
+  <div class="cahier">
+    <h1 style="font-size:clamp(34px,7vw,48px)">Prof particulier</h1>
+    <p style="margin:10px 0 0;max-width:46ch">Je t'aide à réviser les leçons pour demain : je t'explique, je t'interroge, et on vérifie que c'est bien retenu.</p>
+    <div class="enfants">
+      <button data-eleve="sohan">Sohan<span>Leçons Pronote</span></button>
+      <button data-eleve="shams">Shams<span>Leçons Classroom</span></button>
+    </div>
+  </div>
+  <p style="margin-top:22px"><button class="lien" id="b-reglages">Réglages et historique des séances (parents)</button></p>
+</section>
+
+<style>
+.jour{margin:22px 0 10px;font-size:22px}
+.dev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 10px;box-shadow:0 0 0 1px var(--line) inset;border-left:6px solid var(--marge)}
+.dev .m{font-weight:700;letter-spacing:.3px}
+.dev .t{grid-column:1;color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+.dev button{grid-row:1/span 2;grid-column:2}
+.fait{opacity:.6}
+.ds{background:light-dark(#fff3f4,#2a1b2b);border-radius:12px;padding:10px 14px;margin:6px 0;font-size:15px}
+</style>
+<section class="vue" id="v-lecons">
+  <div class="haut"><button class="lien" data-go="accueil">← Accueil</button><span class="petit" id="maj"></span></div>
+  <h1 id="titre-lecons" style="font-size:clamp(30px,6vw,40px)"></h1>
+  <div id="liste"></div>
+  <h2 class="jour">Une autre leçon ?</h2>
+  <div class="dev"><span class="m">Leçon libre</span><span class="t">Prends ta leçon en photo, ou dis-moi la matière.</span><button class="prim" id="b-libre">Commencer</button></div>
+</section>
+
+<style>
+#v-seance{padding-bottom:0}
+.fil{display:flex;flex-direction:column;gap:12px;padding-bottom:210px}
+.msg{max-width:88%;padding:12px 16px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.prof{background:var(--card);box-shadow:0 0 0 1px var(--line) inset;border-top-left-radius:4px}
+.msg.eleve{align-self:flex-end;background:var(--bleu);color:light-dark(#fff,#0d1330);border-top-right-radius:4px}
+.msg img{display:block;max-width:220px;border-radius:10px;margin-bottom:6px}
+.msg .lg{color:var(--es);font-style:italic}
+.msg.eleve .lg{color:inherit}
+.msg.attente{color:var(--soft);font-style:italic}
+.barre{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.barre>div{max-width:760px;margin:0 auto}
+.ligne{display:flex;gap:8px;align-items:center}
+.ligne input[type=text]{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:17px}
+.micro{width:84px;height:84px;border-radius:50%;font-size:34px;background:var(--marge);color:#fff;box-shadow:0 6px 18px light-dark(#d6455d55,#00000088);flex:none}
+.micro.ecoute{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px light-dark(#d6455d22,#ff7a8f22)}}
+.outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.outils .g{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{min-height:38px;padding:6px 12px;border-radius:999px;font-size:15px}
+.chip.on{background:var(--ink);color:var(--bg)}
+#apercu{display:none;align-items:center;gap:8px;font-size:14px;color:var(--soft);margin-bottom:6px}
+#apercu img{height:44px;border-radius:6px}
+</style>
+<section class="vue" id="v-seance">
+  <div class="haut"><button class="lien" id="b-quitter">← Leçons</button><strong id="titre-seance"></strong><button id="b-fin">Terminer</button></div>
+  <div class="fil" id="fil" aria-live="polite"></div>
+  <div class="barre"><div>
+    <div class="outils">
+      <div class="g" role="group" aria-label="Langue de ta voix"><span class="petit">Je parle :</span>
+        <button class="chip" data-lang="fr-FR">FR</button><button class="chip" data-lang="es-ES">ES</button><button class="chip" data-lang="en-GB">EN</button></div>
+      <div class="g"><button class="chip" id="b-mains">Mains libres</button><button class="chip" id="b-voix">🔊 Voix</button></div>
+    </div>
+    <div id="apercu"><img alt=""><span>Photo prête à envoyer</span><button class="chip" id="b-sans-photo">Retirer</button></div>
+    <div class="ligne">
+      <label class="chip" style="display:flex;align-items:center;cursor:pointer;min-height:48px" title="Prendre la leçon en photo">📷<input type="file" accept="image/*" capture="environment" id="photo" hidden></label>
+      <input type="text" id="saisie" placeholder="Écris ou appuie sur le micro…" autocomplete="off" enterkeyhint="send">
+      <button class="micro" id="b-micro" aria-label="Parler">🎤</button>
+    </div>
+  </div></div>
+</section>
+
+<style>
+.bilan{background:var(--card);border-radius:20px;padding:24px;box-shadow:0 0 0 1px var(--line) inset;border-top:8px solid var(--marge)}
+.note{font:600 clamp(64px,16vw,96px)/1 Fraunces,Georgia,serif;color:var(--bleu)}
+.bilan h2{font-size:20px;margin:18px 0 6px}
+.bilan ul{margin:0;padding-left:22px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.actions a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:14px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none}
+</style>
+<section class="vue" id="v-bilan">
+  <div class="haut"><button class="lien" data-go="lecons">← Leçons</button></div>
+  <div class="bilan" id="bilan"></div>
+</section>
+
+<style>
+.champ{display:grid;gap:6px;margin:16px 0}
+.champ input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.hist td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.hist td.n{text-align:right;font-weight:700;white-space:nowrap}
+</style>
+<section class="vue" id="v-reglages">
+  <div class="haut"><button class="lien" data-go="accueil">← Accueil</button></div>
+  <h1 style="font-size:32px">Réglages</h1>
+  <p class="petit">Enregistrés seulement sur cet appareil.</p>
+  <label class="champ">Clé API Gemini (Google AI Studio)<input type="password" id="c-cle" autocomplete="off" placeholder="AIza…"></label>
+  <label class="champ">Modèle<input type="text" id="c-modele" placeholder="gemini-flash-latest"></label>
+  <label class="champ">Numéro WhatsApp du parent qui reçoit les bilans (format international, sans +)<input type="tel" id="c-wa" placeholder="9715XXXXXXXX"></label>
+  <button class="prim" id="b-enreg">Enregistrer</button> <span class="petit" id="c-ok"></span>
+  <h2 style="font-size:24px;margin-top:34px">Historique des séances</h2>
+  <table class="hist"><tbody id="hist"></tbody></table>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const cfg = Object.assign({ cle: "", modele: "gemini-flash-latest", wa: "" }, lire("tuteur.cfg", {}));
+const JOURS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parseJour = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const dateFr = s => { const d = parseJour(s); return JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()]; };
+const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+let eleve = "", donnees = null, seance = null;
+
+function voir(id) {
+  document.querySelectorAll(".vue").forEach(v => v.classList.toggle("on", v.id === "v-" + id));
+  window.scrollTo(0, 0);
+  if (id !== "seance") { arreterVoix(); arreterMicro(); }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => voir(b.dataset.go));
+
+/* ---------- Leçons ---------- */
+async function ouvrir(qui) {
+  eleve = qui; location.hash = qui;
+  const nom = qui[0].toUpperCase() + qui.slice(1);
+  $("#titre-lecons").textContent = "Les leçons de " + nom;
+  $("#liste").replaceChildren(el("p", "petit", "Chargement…"));
+  voir("lecons");
+  try {
+    const r = await fetch(qui + ".json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    donnees = await r.json();
+  } catch {
+    donnees = { devoirs: [], cahier: [], ds: [] };
+    $("#liste").replaceChildren(el("p", "", "Je n'arrive pas à charger les leçons. Tu peux quand même faire une leçon libre avec une photo."));
+    return;
+  }
+  if (donnees.maj) { const m = new Date(donnees.maj); $("#maj").textContent = "Mis à jour " + dateFr(iso(m)) + " à " + pad(m.getHours()) + "h" + pad(m.getMinutes()); }
+  afficherLecons();
+}
+
+function afficherLecons() {
+  const now = new Date(), auj = iso(now);
+  const futurs = donnees.devoirs.filter(h => h.date > auj || (h.date === auj && now.getHours() < 8));
+  const dates = [...new Set(futurs.map(h => h.date))].sort();
+  const liste = $("#liste"); liste.replaceChildren();
+  if (!dates.length) liste.append(el("p", "", "Aucun devoir prévu pour l'instant."));
+  dates.slice(0, 3).forEach((d, i) => {
+    const ecart = Math.round((parseJour(d) - parseJour(auj)) / 864e5);
+    liste.append(el("h2", "jour", (i === 0 ? "Pour " : "Puis pour ") + (ecart === 1 ? "demain, " : "") + dateFr(d)));
+    futurs.filter(h => h.date === d).forEach(h => {
+      const c = el("div", "dev" + (h.fait ? " fait" : ""));
+      c.append(el("span", "m", h.matiere + (h.fait ? " ✓" : "")), el("span", "t", h.texte || "—"));
+      const b = el("button", i === 0 ? "prim" : "", "Réviser"); b.onclick = () => commencer(h);
+      c.append(b); liste.append(c);
+    });
+  });
+  const ds = (donnees.ds || []).filter(t => t.date >= auj).sort((a, b) => a.date.localeCompare(b.date));
+  if (ds.length) {
+    liste.append(el("h2", "jour", "Contrôles à venir"));
+    ds.forEach(t => liste.append(el("div", "ds", t.matiere + " — " + dateFr(t.date) + (t.texte ? " : " + t.texte : ""))));
+  }
+}
+
+/* ---------- Contexte envoyé au prof ---------- */
+function contexte(dev) {
+  if (!dev) return "Leçon libre : l'élève va te dire la matière et te montrer sa leçon (photo) ou te la lire.";
+  const m = norm(dev.matiere), out = [], coupe = (t, n) => (t || "").length > n ? t.slice(0, n) + " […]" : (t || "");
+  out.push("Matière : " + dev.matiere, "Pour le " + dateFr(dev.date) + ", consigne du professeur : " + (dev.texte || "(aucune)"));
+  (dev.pj || []).forEach(p => out.push(p.texte ? "Document joint « " + p.nom + " » :\n" + coupe(p.texte, 4000) : "Lien joint : " + p.nom));
+  const cours = (donnees.cahier || []).filter(c => norm(c.matiere) === m).slice(0, 8);
+  if (cours.length) {
+    out.push("\nCahier de textes récent de cette matière (du plus récent au plus ancien) :");
+    cours.forEach(c => {
+      out.push("- " + dateFr(c.date) + (c.titre ? " — " + c.titre : "") + (c.texte ? " : " + coupe(c.texte, 1500) : ""));
+      (c.pj || []).forEach(p => p.texte && out.push("  Document « " + p.nom + " » :\n" + coupe(p.texte, 3000)));
+    });
+  }
+  const ds = (donnees.ds || []).filter(t => norm(t.matiere) === m && t.date >= iso(new Date()));
+  ds.forEach(t => out.push("Contrôle prévu le " + dateFr(t.date) + (t.texte ? " : " + t.texte : "")));
+  let txt = out.join("\n");
+  return txt.length > 24000 ? txt.slice(0, 24000) + " […]" : txt;
+}
+
+function consignes(dev) {
+  const prenom = eleve ? eleve[0].toUpperCase() + eleve.slice(1) : "l'élève";
+  return `Tu es le prof particulier de ${prenom}, élève de collège au lycée français de Dubaï (programme français). Tu lui fais réviser une leçon pour qu'il la comprenne et la retienne.
+
+Tout ce que tu écris est lu à voix haute : phrases courtes, pas de markdown, pas de listes, pas d'astérisques, pas d'émojis. Au maximum 3 ou 4 phrases par message. Une seule question à la fois, puis tu attends la réponse.
+
+Tu parles en français. Pendant une leçon de langue, tu pratiques dans la langue étudiée en traduisant si besoin. Entoure CHAQUE passage dans une autre langue que le français de balises, par exemple [es]el altar[/es], [en]the weather[/en], [ar]...[/ar], pour qu'il soit prononcé avec le bon accent.
+
+Ta source, c'est le contenu ci-dessous (consigne, cahier de textes, documents) et les photos que l'élève t'envoie. Si tu n'as que la consigne (par exemple « apprendre la leçon page 45 ») et pas le contenu, demande-lui de prendre la page en photo avec le bouton appareil photo. N'invente jamais le contenu d'une leçon : si tu complètes avec tes connaissances, reste au niveau du collège et cohérent avec ce qu'il a vu.
+
+Méthode :
+1. Commence par lui dire en une phrase ce qu'on va réviser, puis demande-lui d'expliquer avec ses mots ce qu'il a retenu.
+2. Complète et corrige en peu de phrases, avec un exemple concret.
+3. Interroge-le avec 5 à 8 questions, de la plus facile à la plus difficile, une par une. Bonne réponse : félicite brièvement. Erreur : donne un indice avant la réponse.
+4. Reviens à la fin sur les questions ratées, reformulées autrement.
+5. Leçon à apprendre par cœur : fais-le réciter, propose un moyen mnémotechnique, réinterroge les points ratés.
+Maths et sciences : ne donne jamais directement la solution d'un exercice, guide par étapes, puis fais-lui refaire un exercice similaire. Langues : vocabulaire dans les deux sens, conjugaisons, petites phrases à construire, prononciation. Histoire-géo : dates et notions clés, puis une question de compréhension.
+Tu aides à comprendre, tu ne fais pas les devoirs à sa place. Ton encourageant, patient, un peu d'humour, jamais condescendant. S'il décroche, ramène-le gentiment à la leçon. Quand tu juges la leçon maîtrisée (environ 15 minutes), dis-lui qu'il peut appuyer sur « Terminer » pour avoir son bilan.
+
+--- CONTENU DE LA LEÇON ---
+${contexte(dev)}`;
+}
+
+/* ---------- Gemini ---------- */
+async function gemini(messages, systeme, json) {
+  if (!cfg.cle) throw new Error("cle");
+  const avecImage = messages.map((m, i) => i).filter(i => messages[i].img).slice(-4);
+  const contents = messages.map((m, i) => {
+    const parts = [];
+    if (m.img && avecImage.includes(i)) parts.push({ inline_data: { mime_type: "image/jpeg", data: m.img } });
+    else if (m.img) parts.push({ text: "(photo envoyée plus tôt)" });
+    parts.push({ text: m.texte || "…" });
+    return { role: m.role === "prof" ? "model" : "user", parts };
+  });
+  const corps = { systemInstruction: { parts: [{ text: systeme }] }, contents,
+    generationConfig: Object.assign({ temperature: 0.7, maxOutputTokens: json ? 8000 : 4000 }, json ? { responseMimeType: "application/json" } : {}) };
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cfg.modele || "gemini-flash-latest") + ":generateContent",
+    { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.cle }, body: JSON.stringify(corps) });
+  if (!r.ok) throw new Error(r.status === 429 ? "429" : "http " + r.status + " " + (await r.text()).slice(0, 200));
+  const j = await r.json();
+  const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+  if (!t) throw new Error("vide");
+  return t;
+}
+
+/* ---------- Séance ---------- */
+function commencer(dev) {
+  if (!cfg.cle) { alerteReglages(); return; }
+  const mat = dev ? dev.matiere : "Leçon libre";
+  seance = { dev, matiere: mat, msgs: [], systeme: consignes(dev), debut: Date.now() };
+  $("#titre-seance").textContent = mat;
+  $("#fil").replaceChildren();
+  langueMicro(/espagnol/.test(norm(mat)) ? "es-ES" : /anglais/.test(norm(mat)) ? "en-GB" : "fr-FR");
+  voir("seance");
+  envoyer("(L'élève ouvre la séance. Salue-le par son prénom et commence.)", null, true);
+}
+
+function segments(t) {
+  const out = [], re = /\[(es|en|ar|de|it)\]([\s\S]*?)\[\/\1\]/g; let p = 0, m;
+  while ((m = re.exec(t))) { if (m.index > p) out.push({ lg: "fr", t: t.slice(p, m.index) }); out.push({ lg: m[1], t: m[2] }); p = re.lastIndex; }
+  if (p < t.length) out.push({ lg: "fr", t: t.slice(p) });
+  return out.map(s => ({ lg: s.lg, t: s.t.replace(/[*_#`]/g, "") })).filter(s => s.t.trim());
+}
+
+function bulle(role, texte, img) {
+  const b = el("div", "msg " + role);
+  if (img) { const i = el("img"); i.src = "data:image/jpeg;base64," + img; i.alt = "Photo de la leçon"; b.append(i); }
+  if (role === "prof") segments(texte).forEach(s => b.append(s.lg === "fr" ? document.createTextNode(s.t) : el("span", "lg", s.t)));
+  else b.append(document.createTextNode(texte));
+  $("#fil").append(b); b.scrollIntoView({ behavior: "smooth", block: "end" });
+  return b;
+}
+
+let occupe = false;
+async function envoyer(texte, img, cache) {
+  if (occupe || !seance) return;
+  texte = (texte || "").trim();
+  if (!texte && !img) return;
+  if (!texte) texte = "Voici la photo de ma leçon.";
+  occupe = true;
+  seance.msgs.push({ role: "eleve", texte, img });
+  if (!cache) bulle("eleve", texte, img);
+  const att = bulle("prof attente", "…");
+  try {
+    const rep = await gemini(seance.msgs, seance.systeme);
+    seance.msgs.push({ role: "prof", texte: rep });
+    att.remove(); bulle("prof", rep);
+    occupe = false;
+    parler(rep);
+  } catch (e) {
+    seance.msgs.pop(); att.remove();
+    bulle("prof attente", e.message === "429" ? "Trop de questions d'un coup ! Attends une minute et réessaie." :
+      e.message === "cle" ? "Il manque la clé dans les réglages." : "Oups, je n'ai pas pu répondre (" + e.message + "). Réessaie.");
+    occupe = false;
+  }
+}
+
+/* ---------- Voix du prof ---------- */
+let voixOn = lire("tuteur.voix", true), mainsLibres = lire("tuteur.mains", false), voixDispo = [];
+const synth = window.speechSynthesis;
+const majVoix = () => { voixDispo = synth ? synth.getVoices() : []; };
+if (synth) { majVoix(); synth.onvoiceschanged = majVoix; }
+const LANGS = { fr: "fr-FR", es: "es-ES", en: "en-GB", ar: "ar", de: "de-DE", it: "it-IT" };
+function voixPour(lg) {
+  const v = voixDispo.filter(x => x.lang.replace("_", "-").toLowerCase().startsWith(lg));
+  return v.find(x => /google/i.test(x.name)) || v[0] || null;
+}
+function parler(texte) {
+  if (!voixOn || !synth) { ecouterSiMainsLibres(); return; }
+  synth.cancel();
+  const segs = segments(texte);
+  segs.forEach((s, i) => {
+    const u = new SpeechSynthesisUtterance(s.t);
+    u.lang = LANGS[s.lg] || "fr-FR"; const v = voixPour(s.lg); if (v) u.voice = v;
+    u.rate = s.lg === "fr" ? 1.02 : 0.9;
+    if (i === segs.length - 1) u.onend = ecouterSiMainsLibres;
+    synth.speak(u);
+  });
+}
+function arreterVoix() { if (synth) synth.cancel(); }
+function majBoutons() {
+  $("#b-voix").classList.toggle("on", voixOn); $("#b-mains").classList.toggle("on", mainsLibres);
+}
+$("#b-voix").onclick = () => { voixOn = !voixOn; ecrire("tuteur.voix", voixOn); if (!voixOn) arreterVoix(); majBoutons(); };
+$("#b-mains").onclick = () => { mainsLibres = !mainsLibres; ecrire("tuteur.mains", mainsLibres); majBoutons(); };
+majBoutons();
+
+/* ---------- Micro de l'élève ---------- */
+const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+let reco = null, langue = "fr-FR", ecoute = false;
+function langueMicro(l) { langue = l; document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === l)); }
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => langueMicro(b.dataset.lang));
+if (!Reco) { $("#b-micro").hidden = true; $("#b-mains").hidden = true; }
+function ecouterMicro() {
+  if (!Reco || ecoute || !seance) return;
+  arreterVoix();
+  reco = new Reco(); reco.lang = langue; reco.interimResults = true; reco.continuous = false;
+  let final = "";
+  reco.onresult = e => {
+    let tmp = ""; final = "";
+    for (const r of e.results) (r.isFinal ? (final += r[0].transcript) : (tmp += r[0].transcript));
+    $("#saisie").value = final + tmp;
+  };
+  reco.onend = () => {
+    ecoute = false; $("#b-micro").classList.remove("ecoute");
+    const t = $("#saisie").value.trim();
+    if (t) { $("#saisie").value = ""; envoyer(t, prendrePhoto()); }
+  };
+  reco.onerror = () => {};
+  try { reco.start(); ecoute = true; $("#b-micro").classList.add("ecoute"); } catch {}
+}
+function arreterMicro() { if (reco && ecoute) try { reco.stop(); } catch {} }
+function ecouterSiMainsLibres() { if (mainsLibres && $("#v-seance").classList.contains("on")) setTimeout(ecouterMicro, 350); }
+$("#b-micro").onclick = () => ecoute ? arreterMicro() : ecouterMicro();
+$("#saisie").addEventListener("keydown", e => { if (e.key === "Enter") { const t = e.target.value; e.target.value = ""; envoyer(t, prendrePhoto()); } });
+
+/* ---------- Photo ---------- */
+let photo = null;
+function prendrePhoto() { const p = photo; photo = null; $("#apercu").style.display = "none"; return p; }
+$("#b-sans-photo").onclick = prendrePhoto;
+$("#photo").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  photo = c.toDataURL("image/jpeg", 0.82).split(",")[1];
+  $("#apercu img").src = "data:image/jpeg;base64," + photo; $("#apercu").style.display = "flex";
+  if (!occupe) { const t = $("#saisie").value; $("#saisie").value = ""; envoyer(t, prendrePhoto()); }
+};
+
+/* ---------- Bilan ---------- */
+$("#b-quitter").onclick = () => { seance = null; voir("lecons"); };
+$("#b-fin").onclick = async () => {
+  if (!seance || seance.msgs.length < 3) { seance = null; voir("lecons"); return; }
+  arreterVoix(); arreterMicro();
+  const s = seance; seance = null;
+  const zone = $("#bilan"); zone.replaceChildren(el("p", "", "Je prépare ton bilan…")); voir("bilan");
+  const demande = s.msgs.concat([{ role: "eleve", texte: `Séance terminée. Fais le bilan en JSON strict, sans balises de langue :
+{"note": nombre de 0 à 10 (maîtrise réelle de la leçon, franche et bienveillante), "resume": [3 phrases courtes qui résument la leçon], "a_revoir": [1 ou 2 points à retravailler], "questions_flash": [3 questions à se poser demain matin], "mot": "une phrase d'encouragement pour l'élève", "pour_parent": "2 phrases pour le parent : ce qui est acquis, ce qui coince"}` }]);
+  let b;
+  try { b = JSON.parse(await gemini(demande, s.systeme, true)); }
+  catch { zone.replaceChildren(el("p", "", "Je n'ai pas réussi à faire le bilan. Ce n'est pas grave, bravo pour ta séance !")); return; }
+  const entree = { quand: new Date().toISOString(), eleve, matiere: s.matiere, minutes: Math.max(1, Math.round((Date.now() - s.debut) / 6e4)), ...b };
+  const h = lire("tuteur.bilans", []); h.unshift(entree); ecrire("tuteur.bilans", h.slice(0, 200));
+  afficherBilan(entree);
+};
+function afficherBilan(b) {
+  const z = $("#bilan"), nom = b.eleve ? b.eleve[0].toUpperCase() + b.eleve.slice(1) : "";
+  z.replaceChildren(el("div", "petit", nom + " · " + b.matiere + " · " + b.minutes + " min"), el("div", "note", (b.note ?? "?") + "/10"), el("p", "", b.mot || ""));
+  const bloc = (titre, l) => { if (!l || !l.length) return; z.append(el("h2", "", titre)); const u = el("ul"); l.forEach(x => u.append(el("li", "", String(x).replace(/\[\/?\w\w\]/g, "")))); z.append(u); };
+  bloc("Ce qu'il faut retenir", b.resume); bloc("À revoir", b.a_revoir); bloc("Questions flash pour demain matin", b.questions_flash);
+  const msg = `Bilan ${nom} – ${b.matiere} (${b.minutes} min) : ${b.note}/10\n${b.pour_parent || ""}\nÀ revoir : ${(b.a_revoir || []).join(" ; ")}`;
+  const a = el("a", "", "Envoyer le bilan à papa (WhatsApp)");
+  a.href = "https://wa.me/" + (cfg.wa || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(msg); a.target = "_blank"; a.rel = "noopener";
+  const r = el("button", "", "Retour aux leçons"); r.onclick = () => voir("lecons");
+  const act = el("div", "actions"); act.append(a, r); z.append(act);
+  if (voixOn && synth && b.mot) { synth.cancel(); const u = new SpeechSynthesisUtterance(b.note + " sur 10. " + b.mot); u.lang = "fr-FR"; const v = voixPour("fr"); if (v) u.voice = v; synth.speak(u); }
+}
+
+/* ---------- Réglages ---------- */
+function alerteReglages() { voir("reglages"); $("#c-ok").textContent = "Ajoute d'abord la clé Gemini."; }
+$("#b-reglages").onclick = () => { voir("reglages"); remplirReglages(); };
+function remplirReglages() {
+  $("#c-cle").value = cfg.cle; $("#c-modele").value = cfg.modele; $("#c-wa").value = cfg.wa;
+  const t = $("#hist"); t.replaceChildren();
+  const h = lire("tuteur.bilans", []);
+  if (!h.length) { const tr = el("tr"); tr.append(el("td", "petit", "Aucune séance pour l'instant.")); t.append(tr); }
+  h.forEach(b => {
+    const d = new Date(b.quand), tr = el("tr");
+    tr.append(el("td", "", pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + "h" + pad(d.getMinutes())),
+      el("td", "", (b.eleve || "") + " · " + b.matiere + (b.pour_parent ? " — " + b.pour_parent : "")), el("td", "n", (b.note ?? "?") + "/10"));
+    tr.style.cursor = "pointer"; tr.onclick = () => { afficherBilan(b); voir("bilan"); };
+    t.append(tr);
+  });
+}
+$("#b-enreg").onclick = () => {
+  cfg.cle = $("#c-cle").value.trim(); cfg.modele = $("#c-modele").value.trim() || "gemini-flash-latest"; cfg.wa = $("#c-wa").value.trim();
+  ecrire("tuteur.cfg", cfg); $("#c-ok").textContent = "Enregistré ✓";
+};
+
+/* ---------- Démarrage ---------- */
+document.querySelectorAll("[data-eleve]").forEach(b => b.onclick = () => ouvrir(b.dataset.eleve));
+$("#b-libre").onclick = () => commencer(null);
+const h0 = location.hash.slice(1);
+if (h0 === "sohan" || h0 === "shams") ouvrir(h0);
+}
+</script>
+</body>
+</html>
