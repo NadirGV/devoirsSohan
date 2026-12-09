@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo(os.environ.get("TZ_NAME", "Asia/Dubai"))
 JOURS = 14
+CAHIER_JOURS = 14  # jours de cahier de textes passés exportés (projet leconsGemini)
 JOURS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 EVAL_RE = re.compile(r"[ée]valuation|comp[ée]tence", re.I)
 DS_RE = re.compile(r"\b(DS|DST|devoir surveill[ée]|contr[ôo]le|interro(gation)?|examen|test|brevet blanc|bac blanc)\b", re.I)
@@ -129,6 +130,25 @@ def _vers_pdf(fichier, dossier_tmp):
     return pdf if os.path.exists(pdf) else None
 
 
+MAX_TEXTE = 8000  # caractères de texte gardés par document (projet leconsGemini)
+
+
+def _texte_pdf(pdf, dossier):
+    """Extrait le texte d'un PDF (pour le projet leconsGemini) dans dossier/texte.txt."""
+    try:
+        if not _besoin("pdftotext", ["poppler-utils"]):
+            return
+        out = subprocess.run(["pdftotext", "-l", str(MAX_PAGES), pdf, "-"],
+                             capture_output=True, text=True, timeout=120).stdout
+        out = re.sub(r"[ \t]+", " ", out)
+        out = re.sub(r"\n\s*\n+", "\n\n", out).strip()[:MAX_TEXTE]
+        if out:
+            with open(os.path.join(dossier, "texte.txt"), "w", encoding="utf-8") as f:
+                f.write(out)
+    except Exception as err:
+        print("Texte non extrait :", pdf, err)
+
+
 VIEW_CSS = """a{word-break:break-all}body{font-family:Georgia,serif;margin:0;padding:14px 18px;background:#fff;color:#000;font-size:28px}
 a{color:#000}.nav{margin-bottom:12px}.nav a{display:inline-block;margin-right:24px;padding:8px 0}
 h1{font-size:30px;margin:6px 0 14px;word-wrap:break-word}img{width:100%;border:1px solid #999;margin:0 0 16px}
@@ -183,6 +203,7 @@ def piece_jointe(f, docs):
             try:
                 if ext == "pdf":
                     pages = _pages_pdf(os.path.join(dossier, original), dossier)
+                    _texte_pdf(os.path.join(dossier, original), dossier)
                 elif ext in OFFICE:
                     with tempfile.TemporaryDirectory() as tmp:
                         src = os.path.join(tmp, "doc." + ext)
@@ -190,12 +211,19 @@ def piece_jointe(f, docs):
                         pdf = _vers_pdf(src, tmp)
                         if pdf:
                             pages = _pages_pdf(pdf, dossier)
+                            _texte_pdf(pdf, dossier)
                 elif ext in IMAGES:
                     image = original
             except Exception as err:
                 print("Conversion impossible :", nom, err)
             _page_doc(dossier, nom, original, pages, image)
-        return {"type": "fichier", "nom": nom, "page": f"docs/{h}/", "ext": ext}
+        pj = {"type": "fichier", "nom": nom, "page": f"docs/{h}/", "ext": ext,
+              "fichier": f"docs/{h}/" + (re.sub(r"[^\w.\-]+", "_", nom) or f"fichier.{ext or 'bin'}")}
+        cache = os.path.join(dossier, "texte.txt")
+        if os.path.exists(cache):
+            with open(cache, encoding="utf-8") as t:
+                pj["texte"] = t.read()
+        return pj
     except Exception as err:
         print("Pièce jointe non récupérée :", nom, err)
         return {"type": "erreur", "nom": nom}
@@ -250,18 +278,23 @@ def fetch(docs):
 
     # Prochains DS et évaluations : cours marqués « devoir » dans l'emploi du temps,
     # ou dont le contenu (cahier de textes) est de catégorie DS / évaluation.
-    ds, docs_cours = [], []
-    for c in client.lessons(today - dt.timedelta(days=7), today + dt.timedelta(days=JOURS)):
+    ds, docs_cours, cahier = [], [], []
+    for c in client.lessons(today - dt.timedelta(days=CAHIER_JOURS), today + dt.timedelta(days=JOURS)):
         if c.canceled:
             continue
         contenu = c.content
-        # Documents et liens déposés dans le cahier de textes (7 derniers jours)
+        # Cahier de textes des 14 derniers jours (export leconsGemini) ; documents et liens
+        # des 7 derniers jours pour la page Kindle.
         if contenu and c.start.date() <= today:
             pj = pieces(contenu, docs)
+            matiere = c.subject.name if c.subject else ""
+            if (contenu.title or contenu.description or pj):
+                cahier.append({"date": c.start.date().isoformat(), "matiere": matiere,
+                               "titre": contenu.title or "", "texte": contenu.description or "",
+                               "categorie": getattr(contenu, "category", None) or "", "pj": pj})
             liens = URL_RE.findall(contenu.description or "")
-            if pj or liens:
-                docs_cours.append({"date": c.start.date().isoformat(),
-                                   "matiere": c.subject.name if c.subject else "",
+            if (pj or liens) and c.start.date() >= today - dt.timedelta(days=7):
+                docs_cours.append({"date": c.start.date().isoformat(), "matiere": matiere,
                                    "titre": contenu.title or "", "texte": contenu.description or "", "pj": pj})
         if c.start.date() < today:
             continue
@@ -282,8 +315,9 @@ def fetch(docs):
         print("Koofr : étape ignorée suite à une erreur :", err)
         traceback.print_exc()
 
+    cahier.sort(key=lambda x: x["date"], reverse=True)
     return {"maj": dt.datetime.now(TZ).isoformat(), "devoirs": devoirs, "ds": ds,
-            "edt_date": demain.isoformat(), "edt": cours, "docs_cours": docs_cours}
+            "edt_date": demain.isoformat(), "edt": cours, "docs_cours": docs_cours, "cahier": cahier}
 
 
 class _PJ:
@@ -314,6 +348,19 @@ def demo(docs):
         {"debut": "11:15", "matiere": "FRANÇAIS", "annule": False, "statut": ""},
     ], "docs_cours": [
         {"date": d(-1), "matiere": "SVT", "titre": "La cellule", "texte": "Schéma à compléter : www.svtlycee.fr/cellule", "pj": [piece_jointe(f, docs) for f in fichiers[:1]]},
+    ], "cahier": [
+        {"date": d(-1), "matiere": "ESPAGNOL", "titre": "El Día de Muertos", "categorie": "Cours",
+         "texte": "Vocabulaire : la calavera (tête de mort en sucre), el altar (autel), la ofrenda (offrande), "
+                  "el cempasúchil (fleur orange), el pan de muerto, recordar (se souvenir), los difuntos (les défunts). "
+                  "Grammaire : le verbe recordar à l'indicatif présent (o→ue : recuerdo, recuerdas, recuerda, recordamos, recordáis, recuerdan).",
+         "pj": []},
+        {"date": d(-2), "matiere": "HISTOIRE-GÉOGRAPHIE", "titre": "Les Carolingiens", "categorie": "Cours",
+         "texte": "751 : Pépin le Bref devient roi. 800 : Charlemagne est couronné empereur à Rome. "
+                  "Les missi dominici contrôlent les comtes. 843 : traité de Verdun, partage de l'empire en trois.",
+         "pj": []},
+        {"date": d(-1), "matiere": "MATHÉMATIQUES", "titre": "Fractions : addition et soustraction", "categorie": "Cours",
+         "texte": "Pour additionner deux fractions, on les met au même dénominateur. Exemple : 1/3 + 1/4 = 4/12 + 3/12 = 7/12.",
+         "pj": []},
     ]}
 
 
@@ -454,6 +501,34 @@ def render(data):
     return "\n".join(out)
 
 
+def _pj_export(liste):
+    """Pièces jointes réduites à ce qui sert au projet leconsGemini : nom, texte, fichier, ou lien."""
+    out = []
+    for p in liste or []:
+        if p["type"] == "fichier":
+            out.append({"nom": p["nom"], "texte": p.get("texte", ""), "fichier": p.get("fichier", "")})
+        elif p["type"] == "lien":
+            out.append({"nom": p["nom"] or p["url"], "url": p["url"]})
+    return out
+
+
+def exporter_lecons(data, dossier):
+    """Publie <slug>/lecons/sohan.json : les leçons lues par le projet séparé leconsGemini.
+    Les chemins « fichier » sont relatifs à <slug>/."""
+    os.makedirs(dossier, exist_ok=True)
+    lecons = {
+        "maj": data["maj"], "eleve": "Sohan",
+        "devoirs": [{"date": h["date"], "matiere": h["matiere"], "texte": h["texte"], "fait": h["fait"],
+                     "pj": _pj_export(h.get("pj"))} for h in data["devoirs"]],
+        "ds": data.get("ds", []),
+        "cahier": [{"date": c["date"], "matiere": c["matiere"], "titre": c["titre"], "texte": c["texte"],
+                    "categorie": c.get("categorie", ""), "pj": _pj_export(c.get("pj"))}
+                   for c in data.get("cahier", [])],
+    }
+    with open(os.path.join(dossier, "sohan.json"), "w", encoding="utf-8") as f:
+        json.dump(lecons, f, ensure_ascii=False)
+
+
 def main():
     slug = os.environ.get("PAGE_SLUG", "demo").strip().strip("/")
     docs = f"site/{slug}/docs"
@@ -463,6 +538,10 @@ def main():
         f.write(render(data))
     import veille
     veille.generer(data, TZ, classer, f"site/{slug}")
+    try:
+        exporter_lecons(data, f"site/{slug}/lecons")
+    except Exception as err:  # l'export ne doit jamais bloquer la page des devoirs
+        print("Export des leçons : étape ignorée suite à une erreur :", err)
     with open("site/index.html", "w", encoding="utf-8") as f:
         f.write("<!doctype html><meta name='robots' content='noindex'><title>.</title>")
     with open("site/robots.txt", "w") as f:
