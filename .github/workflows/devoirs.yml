@@ -37,6 +37,9 @@ jobs:
           PAGE_SLUG: ${{ secrets.PAGE_SLUG }}
           KOOFR_USER: ${{ secrets.KOOFR_USER }}
           KOOFR_PASS: ${{ secrets.KOOFR_PASS }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_TO_SOHAN: ${{ secrets.MAIL_TO_SOHAN }}
         run: python devoirs.py
       - name: Écran de veille de Shams (agenda Classroom)
         continue-on-error: true

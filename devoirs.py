@@ -217,7 +217,8 @@ def piece_jointe(f, docs):
             except Exception as err:
                 print("Conversion impossible :", nom, err)
             _page_doc(dossier, nom, original, pages, image)
-        pj = {"type": "fichier", "nom": nom, "page": f"docs/{h}/", "ext": ext}
+        pj = {"type": "fichier", "nom": nom, "page": f"docs/{h}/", "ext": ext,
+              "fichier": f"docs/{h}/" + (re.sub(r"[^\w.\-]+", "_", nom) or f"fichier.{ext or 'bin'}")}
         cache = os.path.join(dossier, "texte.txt")
         if os.path.exists(cache):
             with open(cache, encoding="utf-8") as t:
@@ -542,6 +543,11 @@ def main():
         tuteur(data, f"site/{slug}/tuteur")
     except Exception as err:  # le tuteur ne doit jamais bloquer la page des devoirs
         print("Tuteur : étape ignorée suite à une erreur :", err)
+    try:
+        import mail_lecons
+        mail_lecons.envoyer(data, f"site/{slug}", "Sohan", os.environ.get("MAIL_TO_SOHAN", ""), demo="--demo" in sys.argv)
+    except Exception as err:  # l'e-mail ne doit jamais bloquer la page des devoirs
+        print("E-mail des leçons : étape ignorée suite à une erreur :", err)
     with open("site/index.html", "w", encoding="utf-8") as f:
         f.write("<!doctype html><meta name='robots' content='noindex'><title>.</title>")
     with open("site/robots.txt", "w") as f:
