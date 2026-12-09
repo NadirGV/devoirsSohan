@@ -525,6 +525,17 @@ def exporter_lecons(data, dossier):
                     "categorie": c.get("categorie", ""), "pj": _pj_export(c.get("pj"))}
                    for c in data.get("cahier", [])],
     }
+    # Documents Classroom récents des matières qui ont un devoir ou un contrôle à venir
+    today = data["maj"][:10]
+    matieres = [h["matiere"] for h in data["devoirs"] if h["date"] >= today] + \
+               [t["matiere"] for t in data.get("ds", []) if t["date"] >= today]
+    try:
+        import classroom_export
+        _besoin("pdftotext", ["poppler-utils"])
+        lecons["classroom"] = classroom_export.exporter(matieres, os.path.dirname(dossier), _vers_pdf)
+    except Exception as err:
+        print("Classroom : export ignoré suite à une erreur :", err)
+        lecons["classroom"] = []
     with open(os.path.join(dossier, "sohan.json"), "w", encoding="utf-8") as f:
         json.dump(lecons, f, ensure_ascii=False)
 
